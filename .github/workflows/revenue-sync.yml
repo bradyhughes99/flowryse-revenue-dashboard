@@ -1,0 +1,71 @@
+name: Revenue Sync
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # every 15 minutes, 24/7
+  workflow_dispatch:           # allow manual trigger from GitHub UI
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install stripe library
+        run: pip install stripe
+
+      - name: Run revenue sync
+        env:
+          STRIPE_API_KEY: ${{ secrets.STRIPE_API_KEY }}
+        run: python3 sync.py
+
+      - name: Push revenue.json to Gist
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+        run: |
+          python3 - << 'PYEOF'
+          import os, json, urllib.request, sys
+
+          gist_id = os.environ.get("GIST_ID", "").strip()
+          gist_token = os.environ.get("GIST_TOKEN", "").strip()
+
+          if not gist_id or not gist_token:
+              print("ERROR: GIST_ID or GIST_TOKEN secret is not set.", file=sys.stderr)
+              sys.exit(1)
+
+          with open("revenue.json") as f:
+              content = f.read()
+
+          payload = json.dumps({
+              "files": {"revenue.json": {"content": content}}
+          }).encode()
+
+          req = urllib.request.Request(
+              f"https://api.github.com/gists/{gist_id}",
+              data=payload,
+              method="PATCH",
+              headers={
+                  "Authorization": f"token {gist_token}",
+                  "Content-Type": "application/json",
+                  "Accept": "application/vnd.github.v3+json",
+                  "User-Agent": "flowryse-revenue-sync",
+              }
+          )
+
+          try:
+              with urllib.request.urlopen(req) as resp:
+                  result = json.loads(resp.read())
+              print(f"Gist updated: {result.get('html_url', 'ok')}")
+          except urllib.error.HTTPError as e:
+              body = e.read().decode()
+              print(f"ERROR updating Gist: {e.code} {body}", file=sys.stderr)
+              sys.exit(1)
+          PYEOF

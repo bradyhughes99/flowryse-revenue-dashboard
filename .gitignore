@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# revenue dashboard — contains live financial data and API key
+revenue.json
+sync.log
+sync-error.log
+com.flowryse.revenue-sync.plist
+.github-setup-output.txt

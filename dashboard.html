@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<!-- REVENUE_DATA_URL is patched by setup-github.sh once your Gist is created.
+     When opening locally it falls back to revenue.json in the same folder. -->
+<html lang="en" data-revenue-url="https://gist.githubusercontent.com/bradyhughes99/810c407a3ed9fe40faccd573cf88e042/raw/revenue.json">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flowryse — Revenue Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Archivo+Expanded:wght@700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:        #1a2e1f;
+      --ink-2:      #2d4a34;
+      --paper:      #f5f0e8;
+      --paper-2:    #ede7d5;
+      --paper-3:    #e2dbc6;
+      --signal:     #2dbd6e;
+      --signal-dim: #1e8a4e;
+      --gold:       #c9922a;
+      --gold-light: #f0c060;
+      --red:        #c0392b;
+      --red-light:  #e74c3c;
+      --border:     rgba(26,46,31,0.12);
+      --mono:       'JetBrains Mono', monospace;
+      --display:    'Archivo Expanded', sans-serif;
+      --body:       'Archivo', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body);
+      min-height: 100vh;
+      padding: 0 0 4rem;
+    }
+
+    /* ─── HEADER ─── */
+    .site-header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: var(--display);
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--signal);
+    }
+    .synced-at {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      opacity: 0.5;
+    }
+
+    /* ─── LAYOUT ─── */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      background: var(--ink);
+      border-radius: 16px;
+      padding: 2.5rem 2rem 2rem;
+      color: var(--paper);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 80% 0%, rgba(45,189,110,0.12) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .hero-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.5;
+      margin-bottom: 0.4rem;
+    }
+    .hero-amount {
+      font-family: var(--display);
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--signal);
+      letter-spacing: -0.02em;
+    }
+    .hero-target {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      opacity: 0.45;
+      margin-top: 0.35rem;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      margin-top: 1.75rem;
+    }
+    .progress-track {
+      background: rgba(255,255,255,0.08);
+      border-radius: 6px;
+      height: 10px;
+      position: relative;
+      overflow: visible;
+    }
+    .progress-fill {
+      background: var(--signal);
+      border-radius: 6px;
+      height: 100%;
+      width: 0%;
+      transition: width 1.4s cubic-bezier(0.25, 1, 0.5, 1);
+      position: relative;
+    }
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      right: -1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      background: var(--signal);
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px rgba(45,189,110,0.3);
+    }
+
+    /* Milestone ladder */
+    .milestones {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.75rem;
+      position: relative;
+    }
+    .milestone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      position: relative;
+    }
+    .milestone-tick {
+      width: 2px;
+      height: 8px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 1px;
+      transition: background 0.4s ease;
+    }
+    .milestone-tick.passed {
+      background: var(--gold);
+    }
+    .milestone-label {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      opacity: 0.35;
+      transition: opacity 0.4s ease, color 0.4s ease;
+    }
+    .milestone-label.passed {
+      opacity: 1;
+      color: var(--gold-light);
+    }
+    .milestone-label.passed::before {
+      content: '✓ ';
+      font-size: 0.55rem;
+    }
+
+    /* ─── CARDS GRID ─── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .card-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      opacity: 0.55;
+      margin-bottom: 0.6rem;
+    }
+    .card-value {
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .card-value.behind { color: var(--red); }
+    .card-value.ahead  { color: var(--signal-dim); }
+    .card-sub {
+      font-size: 0.78rem;
+      opacity: 0.5;
+      margin-top: 0.4rem;
+    }
+    .pace-badge {
+      display: inline-block;
+      margin-top: 0.6rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 20px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .pace-badge.behind { background: rgba(192,57,43,0.1); color: var(--red); }
+    .pace-badge.ahead  { background: rgba(45,189,110,0.12); color: var(--signal-dim); }
+
+    /* ─── STREAK ─── */
+    .streak-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .streak-number {
+      font-family: var(--display);
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1;
+    }
+    .streak-unit {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      opacity: 0.5;
+      margin-top: 0.2rem;
+    }
+    .streak-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 1rem;
+    }
+    .streak-day {
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      background: var(--paper-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--ink);
+      opacity: 0.4;
+      position: relative;
+      transition: background 0.2s, opacity 0.2s;
+    }
+    .streak-day.has-payment {
+      background: var(--signal);
+      color: #fff;
+      opacity: 1;
+    }
+    .streak-day.streak-active {
+      background: var(--gold);
+      color: #fff;
+      opacity: 1;
+    }
+    .streak-day.today {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+    .streak-day.future {
+      opacity: 0.2;
+    }
+
+    /* ─── BARS ─── */
+    .bars-section {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .bar-row {
+      margin-bottom: 1.2rem;
+    }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.4rem;
+    }
+    .bar-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .bar-amount {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .bar-track {
+      background: var(--paper-2);
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      width: 0%;
+      transition: width 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .bar-fill.growth    { background: var(--signal); }
+    .bar-fill.retention { background: var(--ink-2); }
+    .bar-fill.card      { background: var(--signal); }
+    .bar-fill.bank      { background: var(--gold); }
+    .bar-sub {
+      font-size: 0.72rem;
+      opacity: 0.45;
+      margin-top: 0.25rem;
+    }
+    .rail-note {
+      font-size: 0.72rem;
+      margin-top: 1.1rem;
+      padding: 0.6rem 0.8rem;
+      background: rgba(201,146,42,0.08);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 6px 6px 0;
+      color: var(--ink-2);
+      opacity: 0.75;
+    }
+
+    /* ─── TRANSACTIONS TABLE ─── */
+    .table-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 1.25rem 1.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-scroll {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    thead th {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      padding: 0.6rem 1.5rem;
+      text-align: left;
+      white-space: nowrap;
+      background: var(--paper);
+    }
+    tbody tr {
+      border-top: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    tbody tr:hover { background: var(--paper); }
+    tbody td {
+      padding: 0.75rem 1.5rem;
+      white-space: nowrap;
+    }
+    .td-amount {
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 20px;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .pill-card         { background: rgba(45,189,110,0.1); color: var(--signal-dim); }
+    .pill-bank         { background: rgba(201,146,42,0.12); color: var(--gold); }
+    .pill-growth       { background: rgba(26,46,31,0.07); color: var(--ink-2); }
+    .pill-retention    { background: rgba(26,46,31,0.07); color: var(--ink-2); }
+
+    /* ─── ERROR STATE ─── */
+    .error-state {
+      display: none;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+    .error-state.visible { display: block; }
+    .error-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+    .error-title {
+      font-family: var(--display);
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+    .error-msg {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      line-height: 1.6;
+    }
+    .error-cmd {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.5rem 1rem;
+      background: var(--paper-2);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    /* ─── LOADING ─── */
+    .loading {
+      text-align: center;
+      padding: 4rem 2rem;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      opacity: 0.4;
+    }
+
+    /* ─── REDUCED MOTION ─── */
+    @media (prefers-reduced-motion: reduce) {
+      .progress-fill, .bar-fill {
+        transition: none;
+      }
+    }
+
+    /* ─── SECTION TITLE ─── */
+    .section-title {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="logo">Flowryse</div>
+  <div class="synced-at" id="synced-at">Loading...</div>
+</header>
+
+<div class="container" id="app">
+  <div class="loading">Fetching revenue data...</div>
+</div>
+
+<script>
+const FMT_AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const FMT_AUD_CENTS = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function fmtAUD(n) { return FMT_AUD.format(n); }
+function fmtPercent(n) { return (n * 100).toFixed(1) + '%'; }
+
+function countUp(el, end, duration) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = fmtAUD(end);
+    return;
+  }
+  const start = 0;
+  const startTime = performance.now();
+  function update(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 4);
+    el.textContent = fmtAUD(Math.round(ease * end));
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+function computeStreak(dailyTotals, todayStr) {
+  // Find consecutive days ending at today that had at least one payment
+  const keys = Object.keys(dailyTotals).sort();
+  const todayIdx = keys.indexOf(todayStr);
+  if (todayIdx === -1) return { streak: 0, streakDays: new Set() };
+
+  let streak = 0;
+  const streakDays = new Set();
+
+  for (let i = todayIdx; i >= 0; i--) {
+    if (dailyTotals[keys[i]] > 0) {
+      streak++;
+      streakDays.add(keys[i]);
+    } else {
+      break;
+    }
+  }
+  return { streak, streakDays };
+}
+
+function buildMilestones(container, collected, target) {
+  const rungs = [20000, 35000, 50000, 75000, 100000];
+  const labels = ['$20K', '$35K', '$50K', '$75K', '$100K'];
+  container.innerHTML = '';
+  rungs.forEach((rung, i) => {
+    const passed = collected >= rung;
+    const ms = document.createElement('div');
+    ms.className = 'milestone';
+    const tick = document.createElement('div');
+    tick.className = 'milestone-tick' + (passed ? ' passed' : '');
+    const label = document.createElement('div');
+    label.className = 'milestone-label' + (passed ? ' passed' : '');
+    label.textContent = labels[i];
+    ms.appendChild(tick);
+    ms.appendChild(label);
+    container.appendChild(ms);
+  });
+}
+
+function buildStreakStrip(dailyTotals, todayStr, streakDays) {
+  const keys = Object.keys(dailyTotals).sort();
+  const strip = document.createElement('div');
+  strip.className = 'streak-strip';
+
+  keys.forEach(key => {
+    const dayNum = parseInt(key.split('-')[2], 10);
+    const isToday = key === todayStr;
+    const isFuture = key > todayStr;
+    const hasPayment = dailyTotals[key] > 0;
+    const inStreak = streakDays.has(key);
+
+    const cell = document.createElement('div');
+    cell.className = 'streak-day';
+    if (isFuture) cell.classList.add('future');
+    else if (inStreak) cell.classList.add('streak-active');
+    else if (hasPayment) cell.classList.add('has-payment');
+    if (isToday) cell.classList.add('today');
+
+    cell.textContent = dayNum;
+    cell.title = `${key}: ${fmtAUD(dailyTotals[key])}`;
+    strip.appendChild(cell);
+  });
+
+  return strip;
+}
+
+function buildTransactionsTable(transactions) {
+  const MAX = 20;
+  const rows = transactions.slice(0, MAX);
+
+  return `
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Client</th>
+        <th>Rail</th>
+        <th>Lane</th>
+        <th style="text-align:right">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.map(tx => `
+        <tr>
+          <td style="font-family:var(--mono);font-size:0.78rem;opacity:0.6">${tx.date}</td>
+          <td>${tx.customer}</td>
+          <td>
+            ${tx.rail === 'card'
+              ? '<span class="pill pill-card">Card</span>'
+              : '<span class="pill pill-bank">Bank transfer</span>'}
+          </td>
+          <td>
+            ${tx.lane === 'growth'
+              ? '<span class="pill pill-growth">Growth / Brady</span>'
+              : '<span class="pill pill-retention">Retention / Jackson</span>'}
+          </td>
+          <td class="td-amount" style="text-align:right">${fmtAUD(tx.amount)}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+}
+
+async function render() {
+  const app = document.getElementById('app');
+  const syncedEl = document.getElementById('synced-at');
+
+  const DATA_URL = document.documentElement.dataset.revenueUrl || 'revenue.json';
+  let data;
+  try {
+    const res = await fetch(DATA_URL + (DATA_URL.includes('gist') ? '' : '?t=' + Date.now()));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+  } catch (e) {
+    app.innerHTML = `
+      <div class="error-state visible">
+        <div class="error-icon">⚠️</div>
+        <div class="error-title">revenue.json not found</div>
+        <div class="error-msg">
+          Run the sample data generator first to see the dashboard:<br>
+          <code class="error-cmd">python3 make_sample.py</code><br><br>
+          Or sync real Stripe data:<br>
+          <code class="error-cmd">STRIPE_API_KEY=rk_live_... python3 sync.py</code><br><br>
+          Then open this file from a local server or double-click it again.
+        </div>
+      </div>
+    `;
+    syncedEl.textContent = 'No data';
+    return;
+  }
+
+  // Parse synced_at
+  try {
+    const d = new Date(data.synced_at);
+    syncedEl.textContent = 'Synced ' + d.toLocaleString('en-AU', { timeZone: 'Australia/Brisbane', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' AEST';
+  } catch (e) {
+    syncedEl.textContent = data.synced_at || '';
+  }
+
+  const { total_collected, target, by_lane, by_rail, daily_totals, pace, transactions, month } = data;
+  const pct = Math.min(total_collected / target, 1);
+
+  // Today string
+  const now = new Date();
+  const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' }); // YYYY-MM-DD
+
+  const { streak, streakDays } = computeStreak(daily_totals, todayStr);
+
+  const onPace = pace.on_pace;
+  const totalMax = Math.max(by_lane.growth, by_lane.retention, 1);
+  const railMax = Math.max(by_rail.card, by_rail.bank_transfer, 1);
+
+  app.innerHTML = `
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-label">${month} — Cash Collected</div>
+      <div class="hero-amount" id="hero-amount">$0</div>
+      <div class="hero-target">of ${fmtAUD(target)} target — ${fmtPercent(pct)} there</div>
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="milestones" id="milestones"></div>
+      </div>
+    </div>
+
+    <!-- PACE + STREAK -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Need per day</div>
+        <div class="card-value ${onPace ? 'ahead' : 'behind'}" id="need-per-day">
+          ${fmtAUD(pace.need_per_day)}
+        </div>
+        <div class="card-sub">${pace.days_left} days left in ${month.split(' ')[0]}</div>
+        <div class="pace-badge ${onPace ? 'ahead' : 'behind'}">
+          ${onPace ? 'Ahead of pace' : 'Behind pace'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Linear pace target</div>
+        <div class="card-value">${fmtAUD(pace.linear_pace_target)}</div>
+        <div class="card-sub">Day ${pace.days_elapsed} of ${pace.days_in_month} — you have ${fmtAUD(total_collected)}</div>
+        <div class="pace-badge ${onPace ? 'ahead' : 'behind'}">
+          ${onPace
+            ? '+' + fmtAUD(total_collected - pace.linear_pace_target) + ' ahead'
+            : fmtAUD(pace.linear_pace_target - total_collected) + ' behind'}
+        </div>
+      </div>
+    </div>
+
+    <!-- STREAK CALENDAR -->
+    <div class="streak-card">
+      <div class="card-label">Selling streak</div>
+      <div style="display:flex;align-items:baseline;gap:0.5rem">
+        <div class="streak-number">${streak}</div>
+        <div class="streak-unit">consecutive day${streak !== 1 ? 's' : ''} with a payment</div>
+      </div>
+      <div id="streak-strip"></div>
+    </div>
+
+    <!-- LANE SPLIT -->
+    <div class="bars-section">
+      <div class="card-label">Growth vs Retention</div>
+      <div style="height:0.75rem"></div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name">Growth <span style="opacity:0.45;font-weight:400;font-size:0.78rem">Brady / new deals</span></span>
+          <span class="bar-amount">${fmtAUD(by_lane.growth)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill growth" data-pct="${by_lane.growth / totalMax}"></div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name">Retention <span style="opacity:0.45;font-weight:400;font-size:0.78rem">Jackson / recurring</span></span>
+          <span class="bar-amount">${fmtAUD(by_lane.retention)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill retention" data-pct="${by_lane.retention / totalMax}"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAIL SPLIT -->
+    <div class="bars-section">
+      <div class="card-label">By payment rail <span style="font-family:var(--body);text-transform:none;letter-spacing:0;font-size:0.75rem;opacity:0.7">— both counted</span></div>
+      <div style="height:0.75rem"></div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name">Card</span>
+          <span class="bar-amount">${fmtAUD(by_rail.card)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill card" data-pct="${by_rail.card / railMax}"></div>
+        </div>
+        <div class="bar-sub">Stripe charges + payment links</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name">Bank transfer</span>
+          <span class="bar-amount">${fmtAUD(by_rail.bank_transfer)}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill bank" data-pct="${by_rail.bank_transfer / railMax}"></div>
+        </div>
+        <div class="bar-sub">Marked-as-paid invoices — counted via paid invoice status, not charges</div>
+      </div>
+      <div class="rail-note">
+        Bank-transfer payments are captured via <code>status=paid</code> invoices with <code>paid_out_of_band=true</code>.
+        They create no Stripe charge — counting charges would silently miss them.
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="card-label">Latest payments</div>
+      </div>
+      <div class="table-scroll">
+        <table id="tx-table"></table>
+      </div>
+    </div>
+  `;
+
+  // Milestones
+  buildMilestones(document.getElementById('milestones'), total_collected, target);
+
+  // Streak strip
+  document.getElementById('streak-strip').appendChild(
+    buildStreakStrip(daily_totals, todayStr, streakDays)
+  );
+
+  // Transactions table
+  document.getElementById('tx-table').innerHTML = buildTransactionsTable(transactions);
+
+  // Animate after paint
+  requestAnimationFrame(() => {
+    // Count-up hero
+    countUp(document.getElementById('hero-amount'), total_collected, 1600);
+
+    // Progress bar
+    const fill = document.getElementById('progress-fill');
+    setTimeout(() => { fill.style.width = (pct * 100) + '%'; }, 80);
+
+    // Bar fills
+    document.querySelectorAll('.bar-fill[data-pct]').forEach(el => {
+      const p = parseFloat(el.getAttribute('data-pct'));
+      setTimeout(() => { el.style.width = (p * 100) + '%'; }, 120);
+    });
+  });
+}
+
+render();
+</script>
+</body>
+</html>
